@@ -36,9 +36,9 @@ export default function Cursor() {
 
     const mouse = { x: -100, y: -100 }
     const ringPos = { x: -100, y: -100 }
-    let hover = false
-    let lastSpawn = { x: -100, y: -100 }
+    const lastSpawn = { x: -100, y: -100 }
     const parts = []
+    let hover = false
 
     const spawn = (x, y, burst = false) => {
       const n = burst ? 12 : 1

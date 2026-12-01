@@ -7,14 +7,19 @@ export default function RoleRotator() {
 
   useEffect(() => {
     let i = 0
-    let timer
+    let timer = 0
+    let stopScramble = null
     const swap = () => {
       i = (i + 1) % PROFILE.roles.length
-      if (ref.current) scrambleTo(ref.current, PROFILE.roles[i], 560)
+      stopScramble?.()
+      if (ref.current) stopScramble = scrambleTo(ref.current, PROFILE.roles[i], 560)
       timer = setTimeout(swap, 2700)
     }
     timer = setTimeout(swap, 2300)
-    return () => clearTimeout(timer)
+    return () => {
+      clearTimeout(timer)
+      stopScramble?.()
+    }
   }, [])
 
   return (

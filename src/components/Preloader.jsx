@@ -1,14 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 export default function Preloader({ onDone }) {
   const [n, setN] = useState(0)
   const [out, setOut] = useState(false)
   const [gone, setGone] = useState(false)
+  const onDoneRef = useRef(onDone)
+
+  useEffect(() => {
+    onDoneRef.current = onDone
+  }, [onDone])
 
   useEffect(() => {
     try {
       if (sessionStorage.getItem('portfolio_booted') === '1') {
-        onDone()
+        onDoneRef.current?.()
         setGone(true)
         return
       }
@@ -16,7 +21,11 @@ export default function Preloader({ onDone }) {
       // Ignore sessionStorage errors
     }
 
+    let cancelled = false
     let v = 0
+    let outTimer = 0
+    let goneTimer = 0
+
     const id = setInterval(() => {
       v += Math.random() * 15 + 7
       if (v >= 100) {
@@ -25,16 +34,25 @@ export default function Preloader({ onDone }) {
         try {
           sessionStorage.setItem('portfolio_booted', '1')
         } catch {}
-        setTimeout(() => {
+        outTimer = setTimeout(() => {
+          if (cancelled) return
           setOut(true)
-          onDone()
+          onDoneRef.current?.()
         }, 300)
-        setTimeout(() => setGone(true), 1400)
+        goneTimer = setTimeout(() => {
+          if (!cancelled) setGone(true)
+        }, 1400)
       }
       setN(Math.floor(v))
     }, 100)
-    return () => clearInterval(id)
-  }, [onDone])
+
+    return () => {
+      cancelled = true
+      clearInterval(id)
+      clearTimeout(outTimer)
+      clearTimeout(goneTimer)
+    }
+  }, [])
 
   if (gone) return null
 

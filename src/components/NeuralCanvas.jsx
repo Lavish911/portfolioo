@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { useCanvasActive, useWebGLContextListeners } from '../lib/canvasVisibility.js'
 
 const NEUTRAL_PRIMARY = new THREE.Color('#737373')
 const NEUTRAL_SECONDARY = new THREE.Color('#A3A3A3')
@@ -110,7 +111,12 @@ function Cloud({ count, visibleRef }) {
     return g
   }, [])
 
-  const wireGeo = useMemo(() => new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1.02, 1)), [])
+  const wireGeo = useMemo(() => {
+    const ico = new THREE.IcosahedronGeometry(1.02, 1)
+    const edges = new THREE.EdgesGeometry(ico)
+    ico.dispose()
+    return edges
+  }, [])
   const mp = useMemo(() => new THREE.Vector3(), [])
   const dir = useMemo(() => new THREE.Vector3(), [])
 
@@ -281,21 +287,8 @@ export default function NeuralCanvas() {
     if (isCoarse) return 72
     return window.innerWidth < 768 ? 92 : 150
   })
-  const wrapRef = useRef(null)
-  const visibleRef = useRef(true)
-
-  useEffect(() => {
-    const el = wrapRef.current
-    if (!el || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        visibleRef.current = entry.isIntersecting
-      },
-      { rootMargin: '120px', threshold: 0 },
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
+  const [wrapRef, visibleRef, active] = useCanvasActive()
+  const onCreated = useWebGLContextListeners('NeuralCanvas')
 
   return (
     <div className="hero-canvas" ref={wrapRef}>
@@ -303,20 +296,8 @@ export default function NeuralCanvas() {
         dpr={[1, 1.5]}
         camera={{ position: [0, 0, 3.6], fov: 50 }}
         gl={{ antialias: false, alpha: true, powerPreference: 'high-performance' }}
-        frameloop="always"
-        onCreated={({ gl }) => {
-          const canvas = gl.domElement
-          if (!canvas) return
-          const onLost = (e) => {
-            e.preventDefault()
-            console.warn('[NeuralCanvas] WebGL context lost')
-          }
-          const onRestored = () => {
-            console.warn('[NeuralCanvas] WebGL context restored')
-          }
-          canvas.addEventListener('webglcontextlost', onLost, false)
-          canvas.addEventListener('webglcontextrestored', onRestored, false)
-        }}
+        frameloop={active ? 'always' : 'demand'}
+        onCreated={onCreated}
       >
         <Cloud count={count} visibleRef={visibleRef} />
       </Canvas>

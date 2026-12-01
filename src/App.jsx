@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { MotionConfig } from 'framer-motion'
 import { toast } from './lib/toast.js'
-import { initLenis } from './lib/scroll.js'
+import { destroyLenis, initLenis, startScroll, stopScroll } from './lib/scroll.js'
 import About from './components/About.jsx'
 import Background from './components/Background.jsx'
 import Contact from './components/Contact.jsx'
@@ -32,13 +33,17 @@ const KONAMI = [
 export default function App() {
   const [booted, setBooted] = useState(false)
   const [matrix, setMatrix] = useState(false)
+  const handleBootDone = useCallback(() => setBooted(true), [])
 
   useEffect(() => {
     initLenis()
+    return () => destroyLenis()
   }, [])
 
   useEffect(() => {
     document.body.style.overflow = booted ? '' : 'hidden'
+    if (booted) startScroll()
+    else stopScroll()
     return () => {
       document.body.style.overflow = ''
     }
@@ -67,8 +72,8 @@ export default function App() {
   }, [matrix])
 
   return (
-    <>
-      <Preloader onDone={() => setBooted(true)} />
+    <MotionConfig reducedMotion="user">
+      <Preloader onDone={handleBootDone} />
       <Cursor />
       <ProgressBar />
       <Background />
@@ -84,6 +89,6 @@ export default function App() {
       <Footer />
       <MatrixRain on={matrix} />
       <ToastHost />
-    </>
+    </MotionConfig>
   )
 }

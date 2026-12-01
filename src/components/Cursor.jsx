@@ -59,9 +59,20 @@ export default function Cursor() {
       if (parts.length > 140) parts.splice(0, parts.length - 140)
     }
 
+    let raf = 0
+    let needsDotSync = false
+    if (dot && ring) {
+      dot.style.transform = `translate(${mouse.x}px, ${mouse.y}px) translate(-50%, -50%) scale(1)`
+      ring.style.transform = `translate(${ringPos.x}px, ${ringPos.y}px) translate(-50%, -50%) scale(1)`
+    }
+    const schedule = () => {
+      if (!raf && !document.hidden) raf = requestAnimationFrame(loop)
+    }
+
     const onMove = (e) => {
       mouse.x = e.clientX
       mouse.y = e.clientY
+      needsDotSync = true
       const dx = mouse.x - lastSpawn.x
       const dy = mouse.y - lastSpawn.y
       if (dx * dx + dy * dy > 90) {
@@ -69,25 +80,60 @@ export default function Cursor() {
         lastSpawn.y = mouse.y
         spawn(mouse.x, mouse.y)
       }
+      schedule()
     }
 
     const onOver = (e) => {
-      hover = !!e.target.closest('a, button, [data-hover]')
-      ring.classList.toggle('hot', hover)
+      const nextHover = !!e.target.closest('a, button, [data-hover]')
+      if (nextHover !== hover) {
+        hover = nextHover
+        ring.classList.toggle('hot', hover)
+        needsDotSync = true
+        schedule()
+      }
     }
 
-    const onDown = () => spawn(mouse.x, mouse.y, true)
+    const onDown = () => {
+      spawn(mouse.x, mouse.y, true)
+      schedule()
+    }
 
-    let raf
+    const onVisibility = () => {
+      if (document.hidden && raf) {
+        cancelAnimationFrame(raf)
+        raf = 0
+      } else if (
+        !document.hidden &&
+        (parts.length > 0 || needsDotSync || Math.abs(mouse.x - ringPos.x) > 0.05 || Math.abs(mouse.y - ringPos.y) > 0.05)
+      ) {
+        schedule()
+      }
+    }
+
     const loop = () => {
+      raf = 0
+      if (document.hidden) return
+      let keepRunning = false
       try {
-        ringPos.x += (mouse.x - ringPos.x) * 0.16
-        ringPos.y += (mouse.y - ringPos.y) * 0.16
-        const s = hover ? 2 : 1
-        if (dot && ring) {
+        const dx = mouse.x - ringPos.x
+        const dy = mouse.y - ringPos.y
+        const ringMoving = Math.abs(dx) > 0.05 || Math.abs(dy) > 0.05
+        if (ringMoving) {
+          ringPos.x += dx * 0.16
+          ringPos.y += dy * 0.16
+          keepRunning = true
+        } else {
+          ringPos.x = mouse.x
+          ringPos.y = mouse.y
+        }
+
+        if ((ringMoving || needsDotSync) && dot && ring) {
+          const s = hover ? 2 : 1
           dot.style.transform = `translate(${mouse.x}px, ${mouse.y}px) translate(-50%, -50%) scale(${hover ? 0.45 : 1})`
           ring.style.transform = `translate(${ringPos.x}px, ${ringPos.y}px) translate(-50%, -50%) scale(${s})`
+          needsDotSync = false
         }
+
         if (ctx && W > 0 && H > 0) {
           ctx.clearRect(0, 0, W, H)
           for (let i = parts.length - 1; i >= 0; i--) {
@@ -109,19 +155,20 @@ export default function Cursor() {
             ctx.fillStyle = `hsla(${p.hue}, 92%, 66%, ${p.life * 0.55})`
             ctx.fill()
           }
+          if (parts.length > 0) keepRunning = true
         }
       } catch (e) {
         console.error('[Cursor] loop error:', e)
       } finally {
-        raf = requestAnimationFrame(loop)
+        if (keepRunning && !document.hidden) raf = requestAnimationFrame(loop)
       }
     }
-    loop()
 
     window.addEventListener('resize', resize)
     window.addEventListener('mousemove', onMove, { passive: true })
     window.addEventListener('mouseover', onOver, { passive: true })
     window.addEventListener('mousedown', onDown)
+    document.addEventListener('visibilitychange', onVisibility)
 
     return () => {
       cancelAnimationFrame(raf)
@@ -130,6 +177,7 @@ export default function Cursor() {
       window.removeEventListener('mousemove', onMove)
       window.removeEventListener('mouseover', onOver)
       window.removeEventListener('mousedown', onDown)
+      document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [enabled])
 

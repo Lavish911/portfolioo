@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
 import { NAV_LINKS, PROFILE } from '../data/portfolio.js'
@@ -9,6 +9,7 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState('home')
+  const wasOpenRef = useRef(false)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40)
@@ -34,8 +35,13 @@ export default function Navbar() {
   }, [])
 
   useEffect(() => {
-    if (open) stopScroll()
-    else startScroll()
+    if (open) {
+      wasOpenRef.current = true
+      stopScroll()
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false
+      startScroll()
+    }
   }, [open])
 
   useEffect(() => {
@@ -77,7 +83,13 @@ export default function Navbar() {
                 Hire Me <ArrowUpRight size={15} />
               </button>
             </Magnetic>
-            <button className="nav-burger" onClick={() => setOpen(!open)} aria-label="Menu">
+            <button
+              className="nav-burger"
+              onClick={() => setOpen(!open)}
+              aria-label="Menu"
+              aria-expanded={open}
+              aria-controls="mobile-menu"
+            >
               {open ? <X size={19} /> : <Menu size={19} />}
             </button>
           </div>
@@ -86,6 +98,7 @@ export default function Navbar() {
       <AnimatePresence>
         {open && (
           <motion.div
+            id="mobile-menu"
             className="menu-overlay"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

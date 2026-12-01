@@ -43,7 +43,10 @@ export function scrambleTo(el, text, dur = 620) {
     else el.textContent = text
   }
   raf = requestAnimationFrame(tick)
-  return () => cancelAnimationFrame(raf)
+  return () => {
+    cancelAnimationFrame(raf)
+    el.textContent = text
+  }
 }
 
 export default function ScrambleText({ text, className = '', delay = 0 }) {

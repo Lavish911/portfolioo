@@ -1,6 +1,7 @@
 import Lenis from 'lenis'
 
 let lenis = null
+let rafId = 0
 
 export function initLenis() {
   if (lenis) return lenis
@@ -15,11 +16,22 @@ export function initLenis() {
     } catch (e) {
       console.error('[Lenis] raf error:', e)
     } finally {
-      requestAnimationFrame(raf)
+      if (lenis) rafId = requestAnimationFrame(raf)
     }
   }
-  requestAnimationFrame(raf)
+  rafId = requestAnimationFrame(raf)
   return lenis
+}
+
+export function destroyLenis() {
+  if (rafId) {
+    cancelAnimationFrame(rafId)
+    rafId = 0
+  }
+  if (lenis) {
+    lenis.destroy()
+    lenis = null
+  }
 }
 
 export function scrollToId(id) {

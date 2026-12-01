@@ -89,6 +89,14 @@ export default function Background() {
     let curScroll = scrollY
     let hasSpot = false
     let t = 0
+    const lastCss = { spotX: NaN, spotY: NaN, ax1: NaN, ay1: NaN, ax2: NaN, ay2: NaN, gridY: NaN, scrollY: NaN }
+    const setVarIfChanged = (key, prop, val) => {
+      const rounded = Math.round(val * 10) / 10
+      if (lastCss[key] !== rounded) {
+        lastCss[key] = rounded
+        root.style.setProperty(prop, `${rounded}px`)
+      }
+    }
 
     const onMouseMove = (e) => {
       tx = e.clientX
@@ -106,21 +114,10 @@ export default function Background() {
       targetScroll = window.scrollY || 0
     }
 
-    window.addEventListener('mousemove', onMouseMove, { passive: true })
-    window.addEventListener('mouseleave', onMouseLeave)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', resize, { passive: true })
-
-    const onVisibility = () => {
-      if (!document.hidden) {
-        targetScroll = window.scrollY || 0
-      }
-    }
-    document.addEventListener('visibilitychange', onVisibility)
-
     const tick = () => {
+      raf = 0
+      if (document.hidden) return
       try {
-        if (document.hidden) return
         t = (t + 0.016) % 1000
 
         cx += (tx - cx) * 0.07
@@ -128,27 +125,23 @@ export default function Background() {
         curScroll += (targetScroll - curScroll) * 0.08
         if (!Number.isFinite(curScroll)) curScroll = targetScroll
 
-        root.style.setProperty('--spot-x', `${cx}px`)
-        root.style.setProperty('--spot-y', `${cy}px`)
+        setVarIfChanged('spotX', '--spot-x', cx)
+        setVarIfChanged('spotY', '--spot-y', cy)
 
         if (!isCoarse) {
           const ax1 = (cx - W * 0.5) * 0.028
           const ay1 = (cy - H * 0.5) * 0.022 + curScroll * 0.04
           const ax2 = (cx - W * 0.5) * 0.019
           const ay2 = (cy - H * 0.5) * 0.016 - curScroll * 0.03
-          const ax3 = (cx - W * 0.5) * 0.013
-          const ay3 = (cy - H * 0.5) * 0.011 + curScroll * 0.02
           if (Number.isFinite(ax1)) {
-            root.style.setProperty('--ax1', `${ax1}px`)
-            root.style.setProperty('--ay1', `${ay1}px`)
-            root.style.setProperty('--ax2', `${ax2}px`)
-            root.style.setProperty('--ay2', `${ay2}px`)
-            root.style.setProperty('--ax3', `${ax3}px`)
-            root.style.setProperty('--ay3', `${ay3}px`)
+            setVarIfChanged('ax1', '--ax1', ax1)
+            setVarIfChanged('ay1', '--ay1', ay1)
+            setVarIfChanged('ax2', '--ax2', ax2)
+            setVarIfChanged('ay2', '--ay2', ay2)
           }
         }
-        root.style.setProperty('--grid-y', `${curScroll * 0.05}px`)
-        root.style.setProperty('--scroll-y', `${curScroll}px`)
+        setVarIfChanged('gridY', '--grid-y', curScroll * 0.05)
+        setVarIfChanged('scrollY', '--scroll-y', curScroll)
 
         if (canvas.width === 0 || canvas.height === 0 || !Number.isFinite(W) || !Number.isFinite(H) || W <= 0 || H <= 0) {
           resize()
@@ -257,11 +250,27 @@ export default function Background() {
       } catch (e) {
         console.error('[Background] tick error:', e)
       } finally {
-        raf = requestAnimationFrame(tick)
+        if (!document.hidden) raf = requestAnimationFrame(tick)
       }
     }
 
-    raf = requestAnimationFrame(tick)
+    const onVisibility = () => {
+      if (!document.hidden) {
+        targetScroll = window.scrollY || 0
+        if (!raf) raf = requestAnimationFrame(tick)
+      } else if (raf) {
+        cancelAnimationFrame(raf)
+        raf = 0
+      }
+    }
+
+    window.addEventListener('mousemove', onMouseMove, { passive: true })
+    window.addEventListener('mouseleave', onMouseLeave)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', resize, { passive: true })
+    document.addEventListener('visibilitychange', onVisibility)
+
+    if (!document.hidden) raf = requestAnimationFrame(tick)
 
     return () => {
       cancelAnimationFrame(raf)

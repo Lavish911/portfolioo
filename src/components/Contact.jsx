@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Check, Copy, Github, Linkedin, Mail, Phone } from 'lucide-react'
 import { PROFILE } from '../data/portfolio.js'
 import { toast } from '../lib/toast.js'
@@ -15,13 +15,17 @@ const SOCIALS = [
 
 export default function Contact() {
   const [copied, setCopied] = useState(false)
+  const copyTimerRef = useRef(0)
+
+  useEffect(() => () => clearTimeout(copyTimerRef.current), [])
 
   const copyEmail = async () => {
     try {
       await navigator.clipboard.writeText(PROFILE.email)
       setCopied(true)
       toast('Email copied to clipboard')
-      setTimeout(() => setCopied(false), 2200)
+      clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2200)
     } catch {
       window.location.href = `mailto:${PROFILE.email}`
     }

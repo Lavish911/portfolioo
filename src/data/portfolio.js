@@ -143,7 +143,7 @@ export const PROJECTS = [
       'Guaranteed financial and concurrency correctness via BigDecimal/NUMERIC(19,4) server-side totals, payload-hashed idempotency keys, and @Version optimistic locking verified by CountDownLatch race tests.',
       'Deployed to production on Railway + AWS S3 with an isolated, self-cleaning public demo workspace and one-click Submitter/Approver role switching.',
     ],
-    live: 'https://frontend-production-044d3.up.railway.app',
+    live: 'https://invoiceiq-ebon.vercel.app',
     source: 'https://github.com/Lavish911/invoiceiq',
   },
   {
@@ -202,6 +202,37 @@ export const PROJECTS = [
     source: 'https://github.com/Lavish911/SRRIS-Stroke-Risk-Recovery-Information-System-',
     live: null,
     featured: true,
+  },
+  {
+    id: 'glucotrack',
+    featured: true,
+    tag: 'HEALTHTECH • FULL-STACK • ANALYTICS',
+    title: 'GlucoTrack',
+    sub: 'Blood glucose tracking & reporting platform — 2026',
+    desc: 'Full-stack blood glucose tracking and reporting platform for logging daily meal-slot readings, inspecting historical dates, and visualizing month-to-date trends.',
+    problem:
+      'Timestamp-based tracking often shifts midnight readings across UTC boundaries and makes daily slot adherence and month-over-month comparisons error-prone.',
+    solution:
+      'Built a React 19 + Express 5 + Prisma 6 + PostgreSQL platform using timezone-consistent YYYY-MM-DD calendar boundaries, per-slot uniqueness constraints, aggregation APIs, and Recharts trend visualization.',
+    tech: ['React 19', 'Express 5', 'Prisma 6', 'PostgreSQL', 'Tailwind CSS', 'Recharts', 'JWT', 'Jest'],
+    accent: '#F5A623',
+    accent2: '#FFC857',
+    icon: 'Activity',
+    orbit: ['timezone-safe', '78 tests', 'Recharts'],
+    arch: [
+      'React 19 SPA + Recharts (Vercel)',
+      'Express 5 REST API (JWT / Validation)',
+      'Prisma 6 ORM (Calendar-Date Boundaries)',
+      'PostgreSQL on Neon (User & Slot Index)',
+    ],
+    highlights: [
+      'Enforced one reading per user, calendar date, and meal slot (40–600 mg/dL) in PostgreSQL with explicit APP_TIMEZONE date boundaries.',
+      'Built daily, month-to-date, and previous-month reporting endpoints powering summary cards and gap-honest Recharts trend charts.',
+      'Verified configuration, auth, CRUD validation, and leap-year/month boundaries across 7 Jest + Supertest suites (78 passing tests).',
+      'Deployed frontend and serverless Express API on Vercel + Neon PostgreSQL with an idempotent seeded demo account.',
+    ],
+    live: 'https://sweety-blood-glucose-tracker-one.vercel.app',
+    source: 'https://github.com/Lavish911/glucotrack-blood-glucose-tracker',
   },
   {
     id: 'votechain',
